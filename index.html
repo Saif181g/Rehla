@@ -172,8 +172,6 @@
     .auth-message { min-height: 20px; margin: 0 0 13px; color: var(--lime); font-size: 12px; }
     .auth-message.error { color: var(--danger); }
     .auth-submit { width: 100%; margin-top: 5px; }
-    .auth-toggle { width: 100%; margin-top: 13px; padding: 8px; border: 0; color: #d7e77f; background: transparent; font-size: 12px; }
-    .auth-toggle:hover { text-decoration: underline; }
     .account-bar { display: flex; align-items: center; gap: 12px; }
     .account-email { color: #c9c9c5; font-size: 11px; }
     .logout-button { min-height: 34px; padding: 0 11px; font-size: 10px; }
@@ -211,14 +209,13 @@
         <div><div class="brand-name">دفتر الطلاب</div><div class="brand-caption">دخول آمن إلى سجلك</div></div>
       </div>
       <h1 class="auth-title" id="auth-title">جاري الاتصال...</h1>
-      <p class="auth-description">سجّل الدخول للوصول إلى قائمة الطلاب الخاصة بك.</p>
+      <p class="auth-description">سجّل الدخول بحساب المسؤول للوصول إلى سجل الطلاب.</p>
       <p class="auth-message" id="auth-message" role="status" aria-live="polite">يتم إعداد الاتصال بقاعدة البيانات...</p>
       <form id="auth-form" hidden>
-        <label class="field"><span class="field-label">البريد الإلكتروني</span><input id="auth-email" type="email" placeholder="name@example.com" autocomplete="email" required></label>
-        <label class="field"><span class="field-label">كلمة المرور</span><input id="auth-password" type="password" minlength="6" placeholder="6 أحرف على الأقل" autocomplete="current-password" required></label>
+        <label class="field"><span class="field-label">اسم المستخدم</span><input id="auth-username" type="text" maxlength="100" placeholder="اسم المستخدم" autocomplete="username" required></label>
+        <label class="field"><span class="field-label">كلمة المرور</span><input id="auth-password" type="password" maxlength="256" placeholder="أدخل كلمة المرور" autocomplete="current-password" required></label>
         <button class="button button-primary auth-submit" id="auth-submit" type="submit">تسجيل الدخول</button>
       </form>
-      <button class="auth-toggle" id="auth-toggle" type="button" hidden>ليس لديك حساب؟ أنشئ حسابًا</button>
     </div>
   </section>
 
@@ -321,15 +318,13 @@
       var editingId = null;
       var supabaseClient = null;
       var activeUserId = null;
-      var authMode = "signin";
       var toastTimer;
       var authScreen = document.getElementById("auth-screen");
       var authForm = document.getElementById("auth-form");
       var authMessage = document.getElementById("auth-message");
-      var authEmail = document.getElementById("auth-email");
+      var authUsername = document.getElementById("auth-username");
       var authPassword = document.getElementById("auth-password");
       var authSubmit = document.getElementById("auth-submit");
-      var authToggle = document.getElementById("auth-toggle");
       var appShell = document.getElementById("app-shell");
       var rows = document.getElementById("student-rows");
       var emptyState = document.getElementById("empty-state");
@@ -376,9 +371,9 @@
 
         var response = await fetch(url, options);
         var result = await response.json();
-        if (response.status === 401) {
+        if (response.status === 401 || response.status === 403) {
           await supabaseClient.auth.signOut();
-          throw new Error("انتهت الجلسة. سجّل الدخول مرة أخرى.");
+          throw new Error(response.status === 403 ? "هذا الحساب غير مصرح له." : "انتهت الجلسة. سجّل الدخول مرة أخرى.");
         }
         if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الطلب.");
         return result;
@@ -391,8 +386,8 @@
         appShell.hidden = true;
         authScreen.hidden = false;
         authForm.hidden = !supabaseClient;
-        authToggle.hidden = !supabaseClient;
-        if (supabaseClient) updateAuthMode();
+        document.getElementById("auth-title").textContent = "تسجيل الدخول";
+        authSubmit.textContent = "تسجيل الدخول";
         if (message) setAuthMessage(message, false);
       }
 
@@ -451,7 +446,7 @@
           if (result.data.session) {
             await showSignedIn(result.data.session.user);
           } else {
-            showSignedOut("سجّل الدخول أو أنشئ حسابًا للبدء.");
+            showSignedOut("أدخل اسم المستخدم وكلمة المرور للمتابعة.");
           }
         } catch (error) {
           showSignedOut();
@@ -459,41 +454,28 @@
         }
       }
 
-      function updateAuthMode() {
-        var signingUp = authMode === "signup";
-        document.getElementById("auth-title").textContent = signingUp ? "إنشاء حساب جديد" : "تسجيل الدخول";
-        authSubmit.textContent = signingUp ? "إنشاء حساب" : "تسجيل الدخول";
-        authToggle.textContent = signingUp ? "لديك حساب؟ سجّل الدخول" : "ليس لديك حساب؟ أنشئ حسابًا";
-        authPassword.autocomplete = signingUp ? "new-password" : "current-password";
-        setAuthMessage(signingUp ? "أنشئ حسابًا لحفظ بيانات الطلاب بأمان." : "سجّل الدخول للوصول إلى قائمة الطلاب الخاصة بك.", false);
-      }
-
       async function submitAuth(event) {
         event.preventDefault();
         authSubmit.disabled = true;
-        setAuthMessage(authMode === "signup" ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...", false);
+        setAuthMessage("جارٍ تسجيل الدخول...", false);
         try {
-          var result;
-          if (authMode === "signup") {
-            result = await supabaseClient.auth.signUp({
-              email: authEmail.value.trim(),
-              password: authPassword.value,
-              options: { emailRedirectTo: window.location.origin }
-            });
-            if (result.error) throw result.error;
-            if (result.data.session) {
-              await showSignedIn(result.data.user);
-            } else {
-              setAuthMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده، ثم سجّل الدخول.", false);
-            }
-          } else {
-            result = await supabaseClient.auth.signInWithPassword({
-              email: authEmail.value.trim(),
+          var response = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: authUsername.value.trim(),
               password: authPassword.value
-            });
-            if (result.error) throw result.error;
-            await showSignedIn(result.data.user);
-          }
+            })
+          });
+          var result = await response.json();
+          if (!response.ok) throw new Error(result.error || "تعذر تسجيل الدخول.");
+
+          var sessionResult = await supabaseClient.auth.setSession({
+            access_token: result.access_token,
+            refresh_token: result.refresh_token
+          });
+          if (sessionResult.error) throw sessionResult.error;
+          await showSignedIn(sessionResult.data.user);
         } catch (error) {
           setAuthMessage(error.message || "تعذر تسجيل الدخول.", true);
         } finally {
@@ -755,10 +737,6 @@
       });
 
       authForm.addEventListener("submit", submitAuth);
-      authToggle.addEventListener("click", function () {
-        authMode = authMode === "signin" ? "signup" : "signin";
-        updateAuthMode();
-      });
       document.getElementById("logout-button").addEventListener("click", async function () {
         try {
           var result = await supabaseClient.auth.signOut();

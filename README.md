@@ -5,11 +5,13 @@
 ## إعداد Supabase
 
 1. شغّل [`supabase/schema.sql`](supabase/schema.sql) في Supabase SQL Editor.
-2. فعّل موفر Email من **Authentication → Providers**.
-3. من **Authentication → URL Configuration** في Supabase، اضبط Site URL على رابط موقع Vercel وأضف رابط الموقع إلى Redirect URLs.
+2. من **Authentication → Users** أنشئ مستخدمًا بالبريد الإلكتروني الذي ستضعه في `ADMIN_EMAIL`، واضبط كلمة مروره داخل لوحة Supabase، وأكّد البريد إذا كان تأكيد البريد مفعّلًا.
+3. تأكد من تفعيل موفر Email/Password ثم عطّل السماح بالتسجيل العام من إعدادات **Authentication**؛ التطبيق مخصص لحساب واحد.
 4. من إعدادات مشروع Vercel أضف متغيرات البيئة:
    - `DATABASE_URL` — رابط **Transaction Pooler** من إعدادات الاتصال في Supabase. يستخدمه الخادم فقط للاتصال بقاعدة البيانات.
-   - `SUPABASE_URL` — عنوان المشروع من Supabase API settings، مطلوب لتسجيل الدخول والتحقق من الجلسة.
+   - `ADMIN_USERNAME` — اسم الدخول الوحيد، مثل `Hossam`.
+   - `ADMIN_EMAIL` — البريد الإلكتروني للمستخدم الذي أنشأته في Supabase Auth.
+   - `SUPABASE_URL` — عنوان المشروع من Supabase API settings، مطلوب للمصادقة والتحقق من الجلسة.
    - `SUPABASE_ANON_KEY` — مفتاح anon/publishable من Supabase API settings. يمكن استخدام `SUPABASE_PUBLISHABLE_KEY` بدلًا منه.
 5. أعد نشر المشروع بعد حفظ المتغيرات.
 
