@@ -358,6 +358,32 @@
         authMessage.classList.toggle("error", Boolean(isError));
       }
 
+      async function studentApiRequest(method, id, body) {
+        var sessionResult = await supabaseClient.auth.getSession();
+        if (sessionResult.error) throw sessionResult.error;
+        if (!sessionResult.data.session) throw new Error("انتهت الجلسة. سجّل الدخول مرة أخرى.");
+
+        var url = "/api/students";
+        if (id) url += "?id=" + encodeURIComponent(id);
+        var options = {
+          method: method,
+          headers: { authorization: "Bearer " + sessionResult.data.session.access_token }
+        };
+        if (body) {
+          options.headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(body);
+        }
+
+        var response = await fetch(url, options);
+        var result = await response.json();
+        if (response.status === 401) {
+          await supabaseClient.auth.signOut();
+          throw new Error("انتهت الجلسة. سجّل الدخول مرة أخرى.");
+        }
+        if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الطلب.");
+        return result;
+      }
+
       function showSignedOut(message) {
         activeUserId = null;
         students = [];
@@ -372,12 +398,8 @@
 
       async function refreshStudents() {
         try {
-          var result = await supabaseClient
-            .from("students")
-            .select("id, name, student_phone, guardian_phone")
-            .order("created_at", { ascending: false });
-          if (result.error) throw result.error;
-          students = result.data.map(function (student) {
+          var result = await studentApiRequest("GET");
+          students = result.map(function (student) {
             return {
               id: student.id,
               name: student.name,
@@ -697,8 +719,7 @@
         if (button.dataset.action === "edit") openModal(student);
         if (button.dataset.action === "delete" && window.confirm("هل تريد حذف بيانات " + student.name + "؟")) {
           try {
-            var result = await supabaseClient.from("students").delete().eq("id", student.id);
-            if (result.error) throw result.error;
+            await studentApiRequest("DELETE", student.id);
             if (await refreshStudents()) showToast("تم حذف الطالب.");
           } catch (error) {
             showToast("تعذر حذف الطالب: " + error.message);
@@ -723,14 +744,7 @@
         var saveButton = document.getElementById("save-button");
         saveButton.disabled = true;
         try {
-          var request = wasEditing
-            ? supabaseClient.from("students").update(student).eq("id", editingId)
-            : supabaseClient.from("students").insert(student);
-          var result = await request;
-          if (result.error) {
-            document.getElementById("form-error").textContent = "تعذر حفظ البيانات: " + result.error.message;
-            return;
-          }
+          await studentApiRequest(wasEditing ? "PUT" : "POST", wasEditing ? editingId : null, student);
           closeModal();
           if (await refreshStudents()) showToast(wasEditing ? "تم تحديث بيانات الطالب." : "تمت إضافة الطالب.");
         } catch (error) {
