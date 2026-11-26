@@ -19,3 +19,11 @@
 استورد مستودع GitHub في Vercel. لا يلزم أمر بناء؛ تُنشر `index.html` وواجهات `api/` كدوال Vercel.
 
 للتشغيل محليًا، استخدم Vercel CLI (`vercel dev`) مع المتغيرات المذكورة أعلاه؛ استخدم كلمة مرور محلية منفصلة.
+
+## تطبيق Android
+
+يحتوي مجلد [`android`](android) على تطبيق Android خفيف يفتح نسخة الويب المنشورة ويتيح تنزيل ملف Excel إلى مجلد Downloads.
+
+- افتح مجلد `android` في Android Studio أو شغّل `gradlew.bat assembleDebug` من داخله.
+- ملف التثبيت الناتج: `android/app/build/outputs/apk/debug/app-debug.apk`.
+- يتطلب Android 10 أو أحدث. بعد تثبيت APK، سجّل الدخول باستخدام بيانات الحساب التي ضبطتها في Vercel.

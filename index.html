@@ -631,9 +631,20 @@
           { name: "xl/worksheets/sheet1.xml", data: buildSheetXml() }
         ];
         var blob = zipFiles(files);
+        var fileName = "سجل-الطلاب.xlsx";
+        if (window.RehlaAndroid && typeof window.RehlaAndroid.saveFile === "function") {
+          var reader = new FileReader();
+          reader.onload = function () {
+            window.RehlaAndroid.saveFile(String(reader.result).split(",")[1], fileName, blob.type);
+          };
+          reader.onerror = function () { showToast("تعذر إعداد ملف Excel للتنزيل."); };
+          reader.readAsDataURL(blob);
+          showToast("جارٍ حفظ ملف Excel...");
+          return;
+        }
         var link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
-        link.download = "سجل-الطلاب.xlsx";
+        link.download = fileName;
         document.body.appendChild(link);
         link.click();
         link.remove();
