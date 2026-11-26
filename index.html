@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111214">
+  <title>سجل الطلاب — إدارة الأرقام</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --panel: #1b1c1f;
+      --panel-soft: #222326;
+      --line: rgba(255,255,255,.075);
+      --muted: #929398;
+      --text: #f5f4f1;
+      --lime: #e7f0a8;
+      --lime-strong: #d7e77f;
+      --danger: #f18e8e;
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 92% 0%, rgba(216,231,127,.09), transparent 32rem),
+        radial-gradient(ellipse at 0% 90%, rgba(154,177,223,.06), transparent 28rem),
+        var(--bg);
+      font-family: "IBM Plex Sans Arabic", "DM Sans", sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 52px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 15px;
+      color: #141512; background: var(--lime); box-shadow: 0 5px 25px rgba(231,240,168,.14);
+    }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -.3px; }
+    .brand-caption { color: var(--muted); font-size: 11px; margin-top: 1px; }
+    .top-status { display: flex; align-items: center; gap: 8px; color: #c9c9c5; font-size: 12px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #b6d576; box-shadow: 0 0 12px #b6d57666; }
+
+    .hero {
+      position: relative; overflow: hidden; min-height: 235px; padding: 34px 38px;
+      border: 1px solid rgba(255,255,255,.12); border-radius: 28px;
+      color: #171817;
+      background: linear-gradient(112deg, #e8efb1 0%, #dfe6c0 52%, #d2dbe9 100%);
+      box-shadow: 0 20px 70px rgba(0,0,0,.2);
+    }
+    .hero::after {
+      content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%;
+      background: rgba(255,255,255,.22); filter: blur(1px); left: -68px; top: -150px;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 620px; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; color: #55594c; font-size: 12px; font-weight: 600; }
+    .eyebrow-mark { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 9px; background: rgba(255,255,255,.52); }
+    .eyebrow svg { width: 14px; height: 14px; }
+    h1 { margin: 0; font-size: clamp(29px, 4vw, 42px); line-height: 1.3; letter-spacing: -1.3px; font-weight: 700; }
+    .hero-copy { margin: 9px 0 0; color: #51534a; font-size: 14px; }
+    .hero-count {
+      position: absolute; z-index: 1; left: 36px; bottom: 30px; min-width: 160px;
+      padding: 15px 19px; border-radius: 17px; color: #e8e8e2; background: #191a1b;
+      box-shadow: 0 9px 24px #2225;
+    }
+    .hero-count-label { color: #a4a59e; font-size: 11px; }
+    .hero-count-number { margin-top: 2px; font-family: "DM Sans", sans-serif; font-size: 28px; line-height: 1.2; font-weight: 600; direction: ltr; text-align: right; }
+    .hero-count-number span { font-size: 12px; color: #bfc0b9; font-family: "IBM Plex Sans Arabic", sans-serif; }
+
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 32px 0 17px; }
+    .section-title { margin: 0; font-size: 18px; font-weight: 600; }
+    .section-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .actions { display: flex; gap: 9px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 0 15px; border: 1px solid transparent; border-radius: 13px;
+      font-size: 12px; font-weight: 600; transition: transform .18s, background .18s, border-color .18s;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button svg { width: 16px; height: 16px; }
+    .button-primary { color: #171817; background: var(--lime); }
+    .button-primary:hover { background: var(--lime-strong); }
+    .button-secondary { color: #ecece8; border-color: var(--line); background: #1d1e20; }
+    .button-secondary:hover { background: #27282a; border-color: rgba(255,255,255,.14); }
+    .button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      padding: 13px 15px; border: 1px solid var(--line); border-radius: 18px 18px 0 0;
+      background: #191a1c;
+    }
+    .search { display: flex; align-items: center; gap: 9px; width: min(340px, 100%); color: var(--muted); }
+    .search svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    .search input { width: 100%; color: var(--text); background: transparent; border: 0; outline: 0; font-size: 12px; }
+    .search input::placeholder { color: #77787d; }
+    .list-count { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 18px 18px; background: #191a1c; }
+    table { width: 100%; border-collapse: collapse; text-align: right; }
+    thead { background: #1f2022; }
+    th { height: 48px; padding: 0 19px; color: #929398; font-size: 11px; font-weight: 500; white-space: nowrap; }
+    td { height: 68px; padding: 0 19px; border-top: 1px solid rgba(255,255,255,.055); font-size: 12px; white-space: nowrap; }
+    tbody tr { transition: background .16s; }
+    tbody tr:hover { background: #202123; }
+    .student-name { display: flex; align-items: center; gap: 11px; font-weight: 600; }
+    .student-open { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; color: inherit; background: transparent; font-weight: 600; text-align: right; cursor: pointer; }
+    .student-open:hover span:last-child { text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 3px; }
+    .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; color: #22241b; background: linear-gradient(140deg, #e9f1b3, #cdd5e3); font-weight: 700; }
+    .phone { direction: ltr; text-align: right; color: #d0d0cc; font-family: "DM Sans", sans-serif; letter-spacing: .2px; }
+    .phone-empty { color: #74757a; font-family: "IBM Plex Sans Arabic", sans-serif; font-size: 11px; }
+    .row-actions { display: flex; gap: 7px; }
+    .icon-button { display: grid; place-items: center; width: 32px; height: 32px; color: #aaa; border: 1px solid var(--line); border-radius: 10px; background: #222326; }
+    .icon-button:hover { color: var(--lime); border-color: #e7f0a833; }
+    .icon-button.delete:hover { color: var(--danger); border-color: #f18e8e44; }
+    .icon-button svg { width: 14px; height: 14px; }
+    .empty-state { padding: 55px 20px; text-align: center; }
+    .empty-icon { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 13px; border: 1px solid var(--line); border-radius: 16px; color: var(--lime); background: #252623; }
+    .empty-icon svg { width: 22px; height: 22px; }
+    .empty-title { margin: 0; font-size: 14px; font-weight: 600; }
+    .empty-copy { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .privacy-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 18px; color: #77787c; font-size: 10px; }
+    .privacy-note svg { width: 13px; height: 13px; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.68); backdrop-filter: blur(7px); }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { width: min(440px, 100%); padding: 25px; border: 1px solid rgba(255,255,255,.1); border-radius: 23px; background: #1c1d20; box-shadow: 0 24px 80px #0008; }
+    .details-modal { width: min(480px, 100%); }
+    .details-profile { display: flex; align-items: center; gap: 13px; margin-bottom: 15px; padding: 15px; border: 1px solid var(--line); border-radius: 17px; background: #242527; }
+    .details-avatar { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 auto; border-radius: 15px; color: #22241b; background: linear-gradient(140deg, #e9f1b3, #cdd5e3); font-size: 17px; font-weight: 700; }
+    .details-student-name { margin: 0; font-size: 15px; font-weight: 600; }
+    .details-caption { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    .details-list { display: grid; gap: 9px; }
+    .detail-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: #17181a; }
+    .detail-label { color: var(--muted); font-size: 10px; }
+    .detail-value { margin-top: 5px; color: #eee; font-size: 12px; font-weight: 500; }
+    .detail-value[dir="ltr"] { font-family: "DM Sans", sans-serif; overflow-wrap: anywhere; }
+    .detail-item > div:first-child { min-width: 0; }
+    .call-button { flex: 0 0 auto; min-height: 36px; padding: 0 11px; font-size: 10px; }
+    .call-button svg { width: 14px; height: 14px; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .modal-title { margin: 0; font-size: 19px; font-weight: 600; }
+    .modal-description { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .close-button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 10px; color: #a7a7a7; background: #252629; }
+    .close-button svg { width: 14px; height: 14px; }
+    .field { display: block; margin-bottom: 16px; }
+    .field-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: #deded9; font-size: 12px; font-weight: 500; }
+    .optional { color: #77787c; font-size: 10px; font-weight: 400; }
+    .field input { width: 100%; height: 45px; padding: 0 13px; outline: 0; border: 1px solid #343539; border-radius: 12px; color: var(--text); background: #141517; font-size: 13px; transition: border-color .18s; }
+    .field input:focus { border-color: #dce99a99; }
+    .field input::placeholder { color: #66676c; }
+    .form-error { min-height: 17px; margin: -5px 0 10px; color: var(--danger); font-size: 11px; }
+    .modal-footer { display: flex; gap: 9px; margin-top: 7px; }
+    .modal-footer .button { flex: 1; }
+    .toast { position: fixed; z-index: 7; right: 50%; bottom: 24px; transform: translate(50%, 15px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: #28292b; box-shadow: 0 10px 35px #0006; opacity: 0; pointer-events: none; font-size: 12px; transition: .2s ease; }
+    .toast.show { transform: translate(50%, 0); opacity: 1; }
+
+    @media (max-width: 680px) {
+      .app-shell { width: min(100% - 28px, 500px); padding-top: 22px; }
+      .topbar { margin-bottom: 22px; }
+      .top-status { font-size: 0; }
+      .top-status .status-dot { width: 8px; height: 8px; }
+      .hero { min-height: 240px; padding: 25px 22px; border-radius: 23px; }
+      .hero-count { left: 20px; bottom: 20px; min-width: 128px; padding: 11px 14px; }
+      .hero-count-number { font-size: 23px; }
+      .hero-copy { max-width: 235px; font-size: 12px; }
+      .section-heading { align-items: flex-start; flex-direction: column; margin-top: 25px; }
+      .actions { width: 100%; }
+      .actions .button { flex: 1; padding-inline: 9px; font-size: 11px; }
+      .toolbar { padding: 12px; }
+      .table-wrap { overflow-x: auto; }
+      table { min-width: 620px; }
+      th, td { padding-inline: 13px; }
+      .privacy-note { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg>
+        </div>
+        <div><div class="brand-name">دفتر الطلاب</div><div class="brand-caption">إدارة الأسماء والأرقام</div></div>
+      </div>
+      <div class="top-status"><span class="status-dot"></span> بياناتك محفوظة على هذا الجهاز</div>
+    </header>
+
+    <section class="hero" aria-labelledby="welcome-title">
+      <div class="hero-content">
+        <div class="eyebrow"><span class="eyebrow-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6m3-3h-6"/></svg></span> مساحة تنظيمك اليومية</div>
+        <h1 id="welcome-title">أهلًا بك في<br>سجل الطلاب.</h1>
+        <p class="hero-copy">احتفظ بأسماء الطلاب وأرقامهم وأرقام أولياء الأمور، في مكان واحد.</p>
+      </div>
+      <div class="hero-count"><div class="hero-count-label">إجمالي الطلاب</div><div class="hero-count-number" id="hero-count">0 <span>طالب</span></div></div>
+    </section>
+
+    <section aria-labelledby="students-title">
+      <div class="section-heading">
+        <div><h2 class="section-title" id="students-title">قائمة الطلاب</h2><p class="section-subtitle">أضف البيانات التي تحتاجها، واترك الأرقام فارغة إن رغبت.</p></div>
+        <div class="actions">
+          <button class="button button-secondary" id="export-button" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            تصدير Excel
+          </button>
+          <button class="button button-primary" id="add-button" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            إضافة طالب
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="search-input" type="search" placeholder="ابحث عن اسم أو رقم..." aria-label="ابحث عن اسم أو رقم">
+        </label>
+        <span class="list-count" id="list-count">0 طلاب</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>اسم الطالب</th><th>رقم الطالب</th><th>رقم ولي الأمر</th><th>إجراءات</th></tr></thead>
+          <tbody id="student-rows"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg></div>
+          <p class="empty-title">لا يوجد طلاب بعد</p>
+          <p class="empty-copy">ابدأ بإضافة أول طالب إلى قائمتك.</p>
+        </div>
+      </div>
+      <div class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> بياناتك خاصة ومحفوظة محليًا في متصفحك</div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div><h2 class="modal-title" id="modal-title">إضافة طالب جديد</h2><p class="modal-description">أدخل الاسم، وأضف الأرقام عند الحاجة.</p></div>
+        <button class="close-button" id="close-modal" type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <form id="student-form" novalidate>
+        <label class="field"><span class="field-label">اسم الطالب</span><input id="student-name" name="name" type="text" maxlength="100" placeholder="مثال: أحمد محمد" autocomplete="name" required></label>
+        <label class="field"><span class="field-label">رقم الطالب <span class="optional">اختياري</span></span><input id="student-phone" name="phone" type="tel" maxlength="30" placeholder="أدخل رقم الطالب" dir="ltr" autocomplete="tel"></label>
+        <label class="field"><span class="field-label">رقم ولي الأمر <span class="optional">اختياري</span></span><input id="guardian-phone" name="guardian" type="tel" maxlength="30" placeholder="أدخل رقم ولي الأمر" dir="ltr" autocomplete="tel"></label>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <div class="modal-footer"><button class="button button-secondary" id="cancel-modal" type="button">إلغاء</button><button class="button button-primary" type="submit" id="save-button">حفظ الطالب</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="details-backdrop" hidden>
+    <section class="modal details-modal" role="dialog" aria-modal="true" aria-labelledby="details-title">
+      <div class="modal-head">
+        <div><h2 class="modal-title" id="details-title">بيانات الطالب</h2><p class="modal-description">معلومات التواصل المسجلة.</p></div>
+        <button class="close-button" id="close-details" type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <div class="details-profile"><div class="details-avatar" id="details-avatar"></div><div><h3 class="details-student-name" id="details-name"></h3><p class="details-caption">معلومات الطالب وولي الأمر</p></div></div>
+      <div class="details-list">
+        <div class="detail-item"><div><div class="detail-label">رقم الطالب</div><div class="detail-value" id="details-student-phone"></div></div><div id="student-call-action"></div></div>
+        <div class="detail-item"><div><div class="detail-label">رقم ولي الأمر</div><div class="detail-value" id="details-guardian-phone"></div></div><div id="guardian-call-action"></div></div>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var storageKey = "student-register-records-v1";
+      var students = [];
+      var editingId = null;
+      var toastTimer;
+      var rows = document.getElementById("student-rows");
+      var emptyState = document.getElementById("empty-state");
+      var form = document.getElementById("student-form");
+      var backdrop = document.getElementById("modal-backdrop");
+      var detailsBackdrop = document.getElementById("details-backdrop");
+      var nameInput = document.getElementById("student-name");
+      var phoneInput = document.getElementById("student-phone");
+      var guardianInput = document.getElementById("guardian-phone");
+      var searchInput = document.getElementById("search-input");
+
+      var icons = {
+        edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>',
+        delete: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>',
+        call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.06 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7A2 2 0 0 1 22 16.92z"/></svg>'
+      };
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (char) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+        });
+      }
+
+      function loadStudents() {
+        try {
+          var saved = localStorage.getItem(storageKey);
+          if (!saved) return [];
+          var parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed)) throw new Error("صيغة البيانات المحفوظة غير صحيحة.");
+          return parsed.filter(function (student) {
+            return student && typeof student.id === "string" && typeof student.name === "string";
+          }).map(function (student) {
+            return { id: student.id, name: student.name, phone: student.phone || "", guardian: student.guardian || "" };
+          });
+        } catch (error) {
+          showToast("تعذر قراءة البيانات المحفوظة.");
+          return [];
+        }
+      }
+
+      function persistStudents() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(students));
+          return true;
+        } catch (error) {
+          showToast("تعذر حفظ البيانات. تحقق من مساحة التخزين في المتصفح.");
+          return false;
+        }
+      }
+
+      function showToast(message) {
+        var toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+      }
+
+      function displayPhone(phone) {
+        return phone ? '<span class="phone" dir="ltr">' + escapeHtml(phone) + '</span>' : '<span class="phone-empty">غير مضاف</span>';
+      }
+
+      function telephoneUri(phone) {
+        var uri = String(phone || "")
+          .replace(/[٠-٩]/g, function (digit) { return String(digit.charCodeAt(0) - 1632); })
+          .replace(/[۰-۹]/g, function (digit) { return String(digit.charCodeAt(0) - 1776); })
+          .replace(/[^0-9+*#,;]/g, "");
+        return /[0-9]/.test(uri) ? uri : "";
+      }
+
+      function callButton(phone, label, style) {
+        var uri = telephoneUri(phone);
+        if (!uri) return '<button class="button button-secondary call-button" type="button" disabled>' + icons.call + ' ' + label + '</button>';
+        return '<a class="button ' + style + ' call-button" href="tel:' + uri + '" aria-label="' + label + '">' + icons.call + ' ' + label + '</a>';
+      }
+
+      function openDetails(student) {
+        document.getElementById("details-avatar").textContent = Array.from(student.name.trim())[0] || "ط";
+        document.getElementById("details-name").textContent = student.name;
+        var studentPhone = document.getElementById("details-student-phone");
+        var guardianPhone = document.getElementById("details-guardian-phone");
+        studentPhone.textContent = student.phone || "غير مضاف";
+        guardianPhone.textContent = student.guardian || "غير مضاف";
+        studentPhone.dir = student.phone ? "ltr" : "rtl";
+        guardianPhone.dir = student.guardian ? "ltr" : "rtl";
+        document.getElementById("student-call-action").innerHTML = callButton(student.phone, "اتصال بالطالب", "button-primary");
+        document.getElementById("guardian-call-action").innerHTML = callButton(student.guardian, "اتصال بولي الأمر", "button-secondary");
+        detailsBackdrop.hidden = false;
+        document.getElementById("close-details").focus();
+      }
+
+      function closeDetails() {
+        detailsBackdrop.hidden = true;
+      }
+
+      function render() {
+        var query = searchInput.value.trim().toLocaleLowerCase();
+        var visible = students.filter(function (student) {
+          return (student.name + " " + student.phone + " " + student.guardian).toLocaleLowerCase().indexOf(query) !== -1;
+        });
+        document.getElementById("hero-count").innerHTML = students.length + ' <span>طالب</span>';
+        document.getElementById("list-count").textContent = students.length + (students.length === 1 ? " طالب" : " طلاب");
+        document.getElementById("export-button").disabled = students.length === 0;
+        emptyState.hidden = visible.length > 0;
+        emptyState.querySelector(".empty-title").textContent = query ? "لا توجد نتائج مطابقة" : "لا يوجد طلاب بعد";
+        emptyState.querySelector(".empty-copy").textContent = query ? "جرّب البحث باسم أو رقم آخر." : "ابدأ بإضافة أول طالب إلى قائمتك.";
+        rows.innerHTML = visible.map(function (student) {
+          var initial = escapeHtml(Array.from(student.name.trim())[0] || "ط");
+          return '<tr><td><button class="student-open" type="button" data-action="details" data-id="' + escapeHtml(student.id) + '" aria-label="عرض بيانات ' + escapeHtml(student.name) + '"><span class="avatar">' + initial + '</span><span>' + escapeHtml(student.name) + '</span></button></td>' +
+            '<td>' + displayPhone(student.phone) + '</td><td>' + displayPhone(student.guardian) + '</td>' +
+            '<td><div class="row-actions"><button class="icon-button" type="button" data-action="edit" data-id="' + escapeHtml(student.id) + '" aria-label="تعديل ' + escapeHtml(student.name) + '" title="تعديل">' + icons.edit + '</button>' +
+            '<button class="icon-button delete" type="button" data-action="delete" data-id="' + escapeHtml(student.id) + '" aria-label="حذف ' + escapeHtml(student.name) + '" title="حذف">' + icons.delete + '</button></div></td></tr>';
+        }).join("");
+      }
+
+      function openModal(student) {
+        editingId = student ? student.id : null;
+        document.getElementById("modal-title").textContent = student ? "تعديل بيانات الطالب" : "إضافة طالب جديد";
+        document.getElementById("save-button").textContent = student ? "حفظ التعديلات" : "حفظ الطالب";
+        nameInput.value = student ? student.name : "";
+        phoneInput.value = student ? student.phone : "";
+        guardianInput.value = student ? student.guardian : "";
+        document.getElementById("form-error").textContent = "";
+        backdrop.hidden = false;
+        nameInput.focus();
+      }
+
+      function closeModal() {
+        backdrop.hidden = true;
+        editingId = null;
+        form.reset();
+      }
+
+      function xmlEscape(value) {
+        return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+      }
+
+      function excelColumn(number) {
+        var result = "";
+        while (number > 0) {
+          var remainder = (number - 1) % 26;
+          result = String.fromCharCode(65 + remainder) + result;
+          number = Math.floor((number - 1) / 26);
+        }
+        return result;
+      }
+
+      function buildSheetXml() {
+        var values = [["الاسم", "رقم الطالب", "رقم ولى الامر"]].concat(students.map(function (student) {
+          return [student.name, student.phone, student.guardian];
+        }));
+        var sheetRows = values.map(function (row, rowIndex) {
+          var cells = row.map(function (value, columnIndex) {
+            var reference = excelColumn(columnIndex + 1) + (rowIndex + 1);
+            var style = rowIndex === 0 ? ' s="1"' : "";
+            return '<c r="' + reference + '"' + style + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEscape(value) + '</t></is></c>';
+          }).join("");
+          return '<row r="' + (rowIndex + 1) + '">' + cells + '</row>';
+        }).join("");
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews><cols>' +
+          '<col min="1" max="1" width="30" customWidth="1"/><col min="2" max="3" width="24" customWidth="1"/>' +
+          '</cols><sheetData>' + sheetRows + '</sheetData></worksheet>';
+      }
+
+      function crc32(bytes) {
+        var crc = -1;
+        for (var i = 0; i < bytes.length; i++) {
+          crc ^= bytes[i];
+          for (var j = 0; j < 8; j++) crc = (crc >>> 1) ^ (-(crc & 1) & 0xEDB88320);
+        }
+        return (crc ^ -1) >>> 0;
+      }
+
+      function zipFiles(files) {
+        var encoder = new TextEncoder();
+        var localParts = [];
+        var centralParts = [];
+        var offset = 0;
+
+        function put16(view, at, value) { view.setUint16(at, value, true); }
+        function put32(view, at, value) { view.setUint32(at, value >>> 0, true); }
+
+        files.forEach(function (file) {
+          var name = encoder.encode(file.name);
+          var data = encoder.encode(file.data);
+          var checksum = crc32(data);
+          var local = new Uint8Array(30 + name.length);
+          var localView = new DataView(local.buffer);
+          put32(localView, 0, 0x04034b50); put16(localView, 4, 20); put16(localView, 6, 0x0800);
+          put16(localView, 8, 0); put16(localView, 10, 0); put16(localView, 12, 0);
+          put32(localView, 14, checksum); put32(localView, 18, data.length); put32(localView, 22, data.length);
+          put16(localView, 26, name.length); put16(localView, 28, 0); local.set(name, 30);
+          localParts.push(local, data);
+
+          var central = new Uint8Array(46 + name.length);
+          var centralView = new DataView(central.buffer);
+          put32(centralView, 0, 0x02014b50); put16(centralView, 4, 20); put16(centralView, 6, 20);
+          put16(centralView, 8, 0x0800); put16(centralView, 10, 0); put16(centralView, 12, 0); put16(centralView, 14, 0);
+          put32(centralView, 16, checksum); put32(centralView, 20, data.length); put32(centralView, 24, data.length);
+          put16(centralView, 28, name.length); put16(centralView, 30, 0); put16(centralView, 32, 0);
+          put16(centralView, 34, 0); put16(centralView, 36, 0); put32(centralView, 38, 0); put32(centralView, 42, offset);
+          central.set(name, 46); centralParts.push(central);
+          offset += local.length + data.length;
+        });
+
+        var centralSize = centralParts.reduce(function (sum, part) { return sum + part.length; }, 0);
+        var end = new Uint8Array(22);
+        var endView = new DataView(end.buffer);
+        put32(endView, 0, 0x06054b50); put16(endView, 4, 0); put16(endView, 6, 0);
+        put16(endView, 8, files.length); put16(endView, 10, files.length);
+        put32(endView, 12, centralSize); put32(endView, 16, offset); put16(endView, 20, 0);
+        return new Blob(localParts.concat(centralParts, [end]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      }
+
+      function exportExcel() {
+        var files = [
+          { name: "[Content_Types].xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+          { name: "_rels/.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+          { name: "xl/workbook.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="الطلاب" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+          { name: "xl/_rels/workbook.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+          { name: "xl/styles.xml", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF171817"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7F0A8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+          { name: "xl/worksheets/sheet1.xml", data: buildSheetXml() }
+        ];
+        var blob = zipFiles(files);
+        var link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "سجل-الطلاب.xlsx";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+        showToast("تم تصدير ملف Excel بنجاح.");
+      }
+
+      document.getElementById("add-button").addEventListener("click", function () { openModal(null); });
+      document.getElementById("export-button").addEventListener("click", exportExcel);
+      document.getElementById("close-modal").addEventListener("click", closeModal);
+      document.getElementById("cancel-modal").addEventListener("click", closeModal);
+      document.getElementById("close-details").addEventListener("click", closeDetails);
+      searchInput.addEventListener("input", render);
+
+      backdrop.addEventListener("click", function (event) {
+        if (event.target === backdrop) closeModal();
+      });
+      detailsBackdrop.addEventListener("click", function (event) {
+        if (event.target === detailsBackdrop) closeDetails();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+          if (!detailsBackdrop.hidden) closeDetails();
+          else if (!backdrop.hidden) closeModal();
+        }
+      });
+
+      rows.addEventListener("click", function (event) {
+        var button = event.target.closest("button[data-action]");
+        if (!button) return;
+        var student = students.find(function (item) { return item.id === button.dataset.id; });
+        if (!student) return;
+        if (button.dataset.action === "details") {
+          openDetails(student);
+          return;
+        }
+        if (button.dataset.action === "edit") openModal(student);
+        if (button.dataset.action === "delete" && window.confirm("هل تريد حذف بيانات " + student.name + "؟")) {
+          var previous = students;
+          students = students.filter(function (item) { return item.id !== student.id; });
+          if (persistStudents()) {
+            render();
+            showToast("تم حذف الطالب.");
+          } else {
+            students = previous;
+          }
+        }
+      });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var name = nameInput.value.trim();
+        if (!name) {
+          document.getElementById("form-error").textContent = "يرجى إدخال اسم الطالب.";
+          nameInput.focus();
+          return;
+        }
+        var previous = students;
+        var student = {
+          id: editingId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+          name: name,
+          phone: phoneInput.value.trim(),
+          guardian: guardianInput.value.trim()
+        };
+        students = editingId ? students.map(function (item) { return item.id === editingId ? student : item; }) : students.concat([student]);
+        if (!persistStudents()) {
+          students = previous;
+          return;
+        }
+        closeModal();
+        render();
+        showToast(editingId ? "تم تحديث بيانات الطالب." : "تمت إضافة الطالب.");
+      });
+
+      students = loadStudents();
+      render();
+    }());
+  </script>
+</body>
+</html>
