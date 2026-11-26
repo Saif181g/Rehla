@@ -1,7 +1,5 @@
-const {
-  authenticateRequest,
-  withAuthenticatedDatabase
-} = require("../lib/supabase-server");
+const { getAppSession } = require("../lib/app-session");
+const { withAuthenticatedDatabase } = require("../lib/database");
 
 function parseBody(request) {
   if (request.body && typeof request.body === "object") return request.body;
@@ -42,12 +40,8 @@ module.exports = async function (request, response) {
   }
 
   try {
-    const authentication = await authenticateRequest(request);
-    if (!authentication.user) {
-      return response.status(authentication.statusCode).json({ error: authentication.error });
-    }
-
-    const user = authentication.user;
+    const user = getAppSession(request);
+    if (!user) return response.status(401).json({ error: "Authentication required." });
     const requestUrl = new URL(request.url, "http://localhost");
     const id = requestUrl.searchParams.get("id");
 
@@ -113,9 +107,7 @@ module.exports = async function (request, response) {
   } catch (error) {
     console.error("Student API request failed:", error.message);
     const statusCode = error.statusCode || 500;
-    const message = statusCode === 503
-      ? "Database connection is not configured."
-      : "Could not complete the student request.";
+    const message = error.publicMessage || "Could not complete the student request.";
     return response.status(statusCode).json({ error: message });
   }
 };

@@ -1,13 +1,17 @@
 create table if not exists public.students (
   id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null default auth.uid()
-    references auth.users (id) on delete cascade,
+  owner_id uuid not null default '00000000-0000-4000-8000-000000000001'::uuid,
   name text not null check (length(btrim(name)) > 0),
   student_phone text not null default '',
   guardian_phone text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.students drop constraint if exists students_owner_id_fkey;
+update public.students
+set owner_id = '00000000-0000-4000-8000-000000000001'
+where owner_id <> '00000000-0000-4000-8000-000000000001';
 
 alter table public.students enable row level security;
 

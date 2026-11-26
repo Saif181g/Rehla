@@ -228,7 +228,7 @@
         <div><div class="brand-name">دفتر الطلاب</div><div class="brand-caption">إدارة الأسماء والأرقام</div></div>
       </div>
       <div class="account-bar">
-        <span class="account-email" id="account-email"></span>
+        <span class="account-email" id="account-name"></span>
         <button class="button button-secondary logout-button" id="logout-button" type="button">تسجيل الخروج</button>
       </div>
     </header>
@@ -309,14 +309,12 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       "use strict";
 
       var students = [];
       var editingId = null;
-      var supabaseClient = null;
       var activeUserId = null;
       var toastTimer;
       var authScreen = document.getElementById("auth-screen");
@@ -354,15 +352,12 @@
       }
 
       async function studentApiRequest(method, id, body) {
-        var sessionResult = await supabaseClient.auth.getSession();
-        if (sessionResult.error) throw sessionResult.error;
-        if (!sessionResult.data.session) throw new Error("انتهت الجلسة. سجّل الدخول مرة أخرى.");
-
         var url = "/api/students";
         if (id) url += "?id=" + encodeURIComponent(id);
         var options = {
           method: method,
-          headers: { authorization: "Bearer " + sessionResult.data.session.access_token }
+          credentials: "same-origin",
+          headers: {}
         };
         if (body) {
           options.headers["Content-Type"] = "application/json";
@@ -372,8 +367,8 @@
         var response = await fetch(url, options);
         var result = await response.json();
         if (response.status === 401 || response.status === 403) {
-          await supabaseClient.auth.signOut();
-          throw new Error(response.status === 403 ? "هذا الحساب غير مصرح له." : "انتهت الجلسة. سجّل الدخول مرة أخرى.");
+          showSignedOut("انتهت الجلسة. سجّل الدخول مرة أخرى.");
+          throw new Error("انتهت الجلسة. سجّل الدخول مرة أخرى.");
         }
         if (!response.ok) throw new Error(result.error || "تعذر تنفيذ الطلب.");
         return result;
@@ -385,7 +380,7 @@
         render();
         appShell.hidden = true;
         authScreen.hidden = false;
-        authForm.hidden = !supabaseClient;
+        authForm.hidden = false;
         document.getElementById("auth-title").textContent = "تسجيل الدخول";
         authSubmit.textContent = "تسجيل الدخول";
         if (message) setAuthMessage(message, false);
@@ -410,47 +405,28 @@
         }
       }
 
-      async function showSignedIn(user) {
-        var isNewUser = activeUserId !== user.id;
-        activeUserId = user.id;
+      async function showSignedIn(username) {
+        var isNewUser = activeUserId !== "app-account";
+        activeUserId = "app-account";
         authScreen.hidden = true;
         appShell.hidden = false;
-        document.getElementById("account-email").textContent = user.email || "";
+        document.getElementById("account-name").textContent = username;
         if (isNewUser) await refreshStudents();
       }
 
-      async function initializeSupabase() {
+      async function initializeApp() {
         try {
-          var response = await fetch("/api/config", { cache: "no-store" });
-          var config = await response.json();
-          if (!response.ok) throw new Error(config.error || "تعذر تحميل إعدادات التطبيق.");
-          if (!window.supabase || !window.supabase.createClient) throw new Error("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.");
-
-          supabaseClient = window.supabase.createClient(config.url, config.anonKey);
-          supabaseClient.auth.onAuthStateChange(function (_event, session) {
-            window.setTimeout(function () {
-              if (session) {
-                if (activeUserId !== session.user.id) {
-                  showSignedIn(session.user).catch(function (error) {
-                    showToast("تعذر تحميل الطلاب: " + error.message);
-                  });
-                }
-              } else if (activeUserId) {
-                showSignedOut("تم تسجيل الخروج.");
-              }
-            }, 0);
-          });
-
-          var result = await supabaseClient.auth.getSession();
-          if (result.error) throw result.error;
-          if (result.data.session) {
-            await showSignedIn(result.data.session.user);
-          } else {
+          var response = await fetch("/api/auth/session", { cache: "no-store" });
+          var result = await response.json();
+          if (response.status === 401) {
             showSignedOut("أدخل اسم المستخدم وكلمة المرور للمتابعة.");
+            return;
           }
+          if (!response.ok) throw new Error(result.error || "تعذر تحميل إعدادات التطبيق.");
+          await showSignedIn(result.username);
         } catch (error) {
           showSignedOut();
-          setAuthMessage("تعذر الاتصال بإعدادات Supabase. أضف SUPABASE_URL وSUPABASE_ANON_KEY في Vercel ثم أعد النشر. " + error.message, true);
+          setAuthMessage("أضف DATABASE_URL وAPP_USERNAME وAPP_PASSWORD وAPP_SESSION_SECRET في إعدادات Vercel ثم أعد النشر. " + error.message, true);
         }
       }
 
@@ -470,12 +446,8 @@
           var result = await response.json();
           if (!response.ok) throw new Error(result.error || "تعذر تسجيل الدخول.");
 
-          var sessionResult = await supabaseClient.auth.setSession({
-            access_token: result.access_token,
-            refresh_token: result.refresh_token
-          });
-          if (sessionResult.error) throw sessionResult.error;
-          await showSignedIn(sessionResult.data.user);
+          authForm.reset();
+          await showSignedIn(result.username);
         } catch (error) {
           setAuthMessage(error.message || "تعذر تسجيل الدخول.", true);
         } finally {
@@ -739,14 +711,15 @@
       authForm.addEventListener("submit", submitAuth);
       document.getElementById("logout-button").addEventListener("click", async function () {
         try {
-          var result = await supabaseClient.auth.signOut();
-          if (result.error) throw result.error;
+          var response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+          if (!response.ok) throw new Error("تعذر تسجيل الخروج.");
+          showSignedOut("تم تسجيل الخروج.");
         } catch (error) {
           showToast("تعذر تسجيل الخروج: " + error.message);
         }
       });
 
-      initializeSupabase();
+      initializeApp();
     }());
   </script>
 </body>
