@@ -163,12 +163,29 @@
     .modal-footer .button { flex: 1; }
     .toast { position: fixed; z-index: 7; right: 50%; bottom: 24px; transform: translate(50%, 15px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: #28292b; box-shadow: 0 10px 35px #0006; opacity: 0; pointer-events: none; font-size: 12px; transition: .2s ease; }
     .toast.show { transform: translate(50%, 0); opacity: 1; }
+    .auth-shell { display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+    .auth-shell[hidden], .app-shell[hidden] { display: none; }
+    .auth-card { width: min(420px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 24px; background: #1b1c1f; box-shadow: 0 24px 80px #0005; }
+    .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 25px; }
+    .auth-title { margin: 0; font-size: 22px; font-weight: 600; }
+    .auth-description { margin: 6px 0 22px; color: var(--muted); font-size: 12px; }
+    .auth-message { min-height: 20px; margin: 0 0 13px; color: var(--lime); font-size: 12px; }
+    .auth-message.error { color: var(--danger); }
+    .auth-submit { width: 100%; margin-top: 5px; }
+    .auth-toggle { width: 100%; margin-top: 13px; padding: 8px; border: 0; color: #d7e77f; background: transparent; font-size: 12px; }
+    .auth-toggle:hover { text-decoration: underline; }
+    .account-bar { display: flex; align-items: center; gap: 12px; }
+    .account-email { color: #c9c9c5; font-size: 11px; }
+    .logout-button { min-height: 34px; padding: 0 11px; font-size: 10px; }
 
     @media (max-width: 680px) {
       .app-shell { width: min(100% - 28px, 500px); padding-top: 22px; }
       .topbar { margin-bottom: 22px; }
       .top-status { font-size: 0; }
       .top-status .status-dot { width: 8px; height: 8px; }
+      .account-bar { gap: 7px; }
+      .account-email { display: none; }
+      .logout-button { font-size: 10px; }
       .hero { min-height: 240px; padding: 25px 22px; border-radius: 23px; }
       .hero-count { left: 20px; bottom: 20px; min-width: 128px; padding: 11px 14px; }
       .hero-count-number { font-size: 23px; }
@@ -185,7 +202,27 @@
   </style>
 </head>
 <body>
-  <main class="app-shell">
+  <section class="auth-shell" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg>
+        </div>
+        <div><div class="brand-name">دفتر الطلاب</div><div class="brand-caption">دخول آمن إلى سجلك</div></div>
+      </div>
+      <h1 class="auth-title" id="auth-title">جاري الاتصال...</h1>
+      <p class="auth-description">سجّل الدخول للوصول إلى قائمة الطلاب الخاصة بك.</p>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite">يتم إعداد الاتصال بقاعدة البيانات...</p>
+      <form id="auth-form" hidden>
+        <label class="field"><span class="field-label">البريد الإلكتروني</span><input id="auth-email" type="email" placeholder="name@example.com" autocomplete="email" required></label>
+        <label class="field"><span class="field-label">كلمة المرور</span><input id="auth-password" type="password" minlength="6" placeholder="6 أحرف على الأقل" autocomplete="current-password" required></label>
+        <button class="button button-primary auth-submit" id="auth-submit" type="submit">تسجيل الدخول</button>
+      </form>
+      <button class="auth-toggle" id="auth-toggle" type="button" hidden>ليس لديك حساب؟ أنشئ حسابًا</button>
+    </div>
+  </section>
+
+  <main class="app-shell" id="app-shell" hidden>
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
@@ -193,7 +230,10 @@
         </div>
         <div><div class="brand-name">دفتر الطلاب</div><div class="brand-caption">إدارة الأسماء والأرقام</div></div>
       </div>
-      <div class="top-status"><span class="status-dot"></span> بياناتك محفوظة على هذا الجهاز</div>
+      <div class="account-bar">
+        <span class="account-email" id="account-email"></span>
+        <button class="button button-secondary logout-button" id="logout-button" type="button">تسجيل الخروج</button>
+      </div>
     </header>
 
     <section class="hero" aria-labelledby="welcome-title">
@@ -238,7 +278,7 @@
           <p class="empty-copy">ابدأ بإضافة أول طالب إلى قائمتك.</p>
         </div>
       </div>
-      <div class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> بياناتك خاصة ومحفوظة محليًا في متصفحك</div>
+      <div class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> بياناتك محفوظة بأمان في حسابك</div>
     </section>
   </main>
 
@@ -272,14 +312,25 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       "use strict";
 
-      var storageKey = "student-register-records-v1";
       var students = [];
       var editingId = null;
+      var supabaseClient = null;
+      var activeUserId = null;
+      var authMode = "signin";
       var toastTimer;
+      var authScreen = document.getElementById("auth-screen");
+      var authForm = document.getElementById("auth-form");
+      var authMessage = document.getElementById("auth-message");
+      var authEmail = document.getElementById("auth-email");
+      var authPassword = document.getElementById("auth-password");
+      var authSubmit = document.getElementById("auth-submit");
+      var authToggle = document.getElementById("auth-toggle");
+      var appShell = document.getElementById("app-shell");
       var rows = document.getElementById("student-rows");
       var emptyState = document.getElementById("empty-state");
       var form = document.getElementById("student-form");
@@ -302,30 +353,129 @@
         });
       }
 
-      function loadStudents() {
+      function setAuthMessage(message, isError) {
+        authMessage.textContent = message;
+        authMessage.classList.toggle("error", Boolean(isError));
+      }
+
+      function showSignedOut(message) {
+        activeUserId = null;
+        students = [];
+        render();
+        appShell.hidden = true;
+        authScreen.hidden = false;
+        authForm.hidden = !supabaseClient;
+        authToggle.hidden = !supabaseClient;
+        if (supabaseClient) updateAuthMode();
+        if (message) setAuthMessage(message, false);
+      }
+
+      async function refreshStudents() {
         try {
-          var saved = localStorage.getItem(storageKey);
-          if (!saved) return [];
-          var parsed = JSON.parse(saved);
-          if (!Array.isArray(parsed)) throw new Error("صيغة البيانات المحفوظة غير صحيحة.");
-          return parsed.filter(function (student) {
-            return student && typeof student.id === "string" && typeof student.name === "string";
-          }).map(function (student) {
-            return { id: student.id, name: student.name, phone: student.phone || "", guardian: student.guardian || "" };
+          var result = await supabaseClient
+            .from("students")
+            .select("id, name, student_phone, guardian_phone")
+            .order("created_at", { ascending: false });
+          if (result.error) throw result.error;
+          students = result.data.map(function (student) {
+            return {
+              id: student.id,
+              name: student.name,
+              phone: student.student_phone || "",
+              guardian: student.guardian_phone || ""
+            };
           });
+          render();
+          return true;
         } catch (error) {
-          showToast("تعذر قراءة البيانات المحفوظة.");
-          return [];
+          showToast("تعذر تحميل الطلاب: " + error.message);
+          return false;
         }
       }
 
-      function persistStudents() {
+      async function showSignedIn(user) {
+        var isNewUser = activeUserId !== user.id;
+        activeUserId = user.id;
+        authScreen.hidden = true;
+        appShell.hidden = false;
+        document.getElementById("account-email").textContent = user.email || "";
+        if (isNewUser) await refreshStudents();
+      }
+
+      async function initializeSupabase() {
         try {
-          localStorage.setItem(storageKey, JSON.stringify(students));
-          return true;
+          var response = await fetch("/api/config", { cache: "no-store" });
+          var config = await response.json();
+          if (!response.ok) throw new Error(config.error || "تعذر تحميل إعدادات التطبيق.");
+          if (!window.supabase || !window.supabase.createClient) throw new Error("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.");
+
+          supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+          supabaseClient.auth.onAuthStateChange(function (_event, session) {
+            window.setTimeout(function () {
+              if (session) {
+                if (activeUserId !== session.user.id) {
+                  showSignedIn(session.user).catch(function (error) {
+                    showToast("تعذر تحميل الطلاب: " + error.message);
+                  });
+                }
+              } else if (activeUserId) {
+                showSignedOut("تم تسجيل الخروج.");
+              }
+            }, 0);
+          });
+
+          var result = await supabaseClient.auth.getSession();
+          if (result.error) throw result.error;
+          if (result.data.session) {
+            await showSignedIn(result.data.session.user);
+          } else {
+            showSignedOut("سجّل الدخول أو أنشئ حسابًا للبدء.");
+          }
         } catch (error) {
-          showToast("تعذر حفظ البيانات. تحقق من مساحة التخزين في المتصفح.");
-          return false;
+          showSignedOut();
+          setAuthMessage("تعذر الاتصال بإعدادات Supabase. أضف SUPABASE_URL وSUPABASE_ANON_KEY في Vercel ثم أعد النشر. " + error.message, true);
+        }
+      }
+
+      function updateAuthMode() {
+        var signingUp = authMode === "signup";
+        document.getElementById("auth-title").textContent = signingUp ? "إنشاء حساب جديد" : "تسجيل الدخول";
+        authSubmit.textContent = signingUp ? "إنشاء حساب" : "تسجيل الدخول";
+        authToggle.textContent = signingUp ? "لديك حساب؟ سجّل الدخول" : "ليس لديك حساب؟ أنشئ حسابًا";
+        authPassword.autocomplete = signingUp ? "new-password" : "current-password";
+        setAuthMessage(signingUp ? "أنشئ حسابًا لحفظ بيانات الطلاب بأمان." : "سجّل الدخول للوصول إلى قائمة الطلاب الخاصة بك.", false);
+      }
+
+      async function submitAuth(event) {
+        event.preventDefault();
+        authSubmit.disabled = true;
+        setAuthMessage(authMode === "signup" ? "جارٍ إنشاء الحساب..." : "جارٍ تسجيل الدخول...", false);
+        try {
+          var result;
+          if (authMode === "signup") {
+            result = await supabaseClient.auth.signUp({
+              email: authEmail.value.trim(),
+              password: authPassword.value,
+              options: { emailRedirectTo: window.location.origin }
+            });
+            if (result.error) throw result.error;
+            if (result.data.session) {
+              await showSignedIn(result.data.user);
+            } else {
+              setAuthMessage("تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده، ثم سجّل الدخول.", false);
+            }
+          } else {
+            result = await supabaseClient.auth.signInWithPassword({
+              email: authEmail.value.trim(),
+              password: authPassword.value
+            });
+            if (result.error) throw result.error;
+            await showSignedIn(result.data.user);
+          }
+        } catch (error) {
+          setAuthMessage(error.message || "تعذر تسجيل الدخول.", true);
+        } finally {
+          authSubmit.disabled = false;
         }
       }
 
@@ -535,7 +685,7 @@
         }
       });
 
-      rows.addEventListener("click", function (event) {
+      rows.addEventListener("click", async function (event) {
         var button = event.target.closest("button[data-action]");
         if (!button) return;
         var student = students.find(function (item) { return item.id === button.dataset.id; });
@@ -546,18 +696,17 @@
         }
         if (button.dataset.action === "edit") openModal(student);
         if (button.dataset.action === "delete" && window.confirm("هل تريد حذف بيانات " + student.name + "؟")) {
-          var previous = students;
-          students = students.filter(function (item) { return item.id !== student.id; });
-          if (persistStudents()) {
-            render();
-            showToast("تم حذف الطالب.");
-          } else {
-            students = previous;
+          try {
+            var result = await supabaseClient.from("students").delete().eq("id", student.id);
+            if (result.error) throw result.error;
+            if (await refreshStudents()) showToast("تم حذف الطالب.");
+          } catch (error) {
+            showToast("تعذر حذف الطالب: " + error.message);
           }
         }
       });
 
-      form.addEventListener("submit", function (event) {
+      form.addEventListener("submit", async function (event) {
         event.preventDefault();
         var name = nameInput.value.trim();
         if (!name) {
@@ -565,25 +714,47 @@
           nameInput.focus();
           return;
         }
-        var previous = students;
+        var wasEditing = Boolean(editingId);
         var student = {
-          id: editingId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
           name: name,
-          phone: phoneInput.value.trim(),
-          guardian: guardianInput.value.trim()
+          student_phone: phoneInput.value.trim(),
+          guardian_phone: guardianInput.value.trim()
         };
-        students = editingId ? students.map(function (item) { return item.id === editingId ? student : item; }) : students.concat([student]);
-        if (!persistStudents()) {
-          students = previous;
-          return;
+        var saveButton = document.getElementById("save-button");
+        saveButton.disabled = true;
+        try {
+          var request = wasEditing
+            ? supabaseClient.from("students").update(student).eq("id", editingId)
+            : supabaseClient.from("students").insert(student);
+          var result = await request;
+          if (result.error) {
+            document.getElementById("form-error").textContent = "تعذر حفظ البيانات: " + result.error.message;
+            return;
+          }
+          closeModal();
+          if (await refreshStudents()) showToast(wasEditing ? "تم تحديث بيانات الطالب." : "تمت إضافة الطالب.");
+        } catch (error) {
+          document.getElementById("form-error").textContent = "تعذر حفظ البيانات: " + error.message;
+        } finally {
+          saveButton.disabled = false;
         }
-        closeModal();
-        render();
-        showToast(editingId ? "تم تحديث بيانات الطالب." : "تمت إضافة الطالب.");
       });
 
-      students = loadStudents();
-      render();
+      authForm.addEventListener("submit", submitAuth);
+      authToggle.addEventListener("click", function () {
+        authMode = authMode === "signin" ? "signup" : "signin";
+        updateAuthMode();
+      });
+      document.getElementById("logout-button").addEventListener("click", async function () {
+        try {
+          var result = await supabaseClient.auth.signOut();
+          if (result.error) throw result.error;
+        } catch (error) {
+          showToast("تعذر تسجيل الخروج: " + error.message);
+        }
+      });
+
+      initializeSupabase();
     }());
   </script>
 </body>
